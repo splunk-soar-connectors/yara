@@ -106,7 +106,30 @@ class YaraConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         import shutil
 
-        for file in Path(PurePath(self.state_dir, param.get("path", ""))).iterdir():
+        path = PurePath(param.get("path", ""))
+        if path.is_absolute() or ".." in path.parts:
+            return self._return_with_message(
+                "The path must be relative to the connector state directory.",
+                action_result,
+                APP_ERROR,
+            )
+
+        state_dir = Path(self.state_dir).resolve()
+        source_dir = (state_dir / path).resolve()
+        try:
+            source_dir.relative_to(state_dir)
+        except ValueError:
+            return self._return_with_message(
+                "The path must be inside the connector state directory.",
+                action_result,
+                APP_ERROR,
+            )
+
+        for file in source_dir.iterdir():
+            try:
+                file.resolve().relative_to(state_dir)
+            except ValueError:
+                continue
             if not file.name.endswith("state.json"):
                 try:
                     self.save_progress(f"Clearing structure at {file}")
