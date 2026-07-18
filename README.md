@@ -1,26 +1,26 @@
 # Yara
 
-Publisher: Splunk Community \
-Connector Version: 1.0.2 \
-Product Vendor: Virus Total \
-Product Name: Yara \
+Publisher: Splunk Community <br>
+Connector Version: 1.0.2 <br>
+Product Vendor: Virus Total <br>
+Product Name: Yara <br>
 Minimum Product Version: 5.5.0
 
 The pattern matching swiss knife for malware researchers (and everyone else)
 
 ### Supported Actions
 
-[test connectivity](#action-test-connectivity) - Validate the asset configuration for connectivity using supplied configuration \
-[clear yara sources](#action-clear-yara-sources) - Delete any files stored in the Vault to clear any Yara rules persisted for this asset \
-[update yara sources](#action-update-yara-sources) - Download and persist any rule sources defined in assets associated with this app \
-[list yara sources](#action-list-yara-sources) - List sources of Yara rules previously downloaded and stored in the Vault \
+[test connectivity](#action-test-connectivity) - Validate the asset configuration for connectivity using supplied configuration <br>
+[clear yara sources](#action-clear-yara-sources) - Delete any files stored in the Vault to clear any Yara rules persisted for this asset <br>
+[update yara sources](#action-update-yara-sources) - Download and persist any rule sources defined in assets associated with this app <br>
+[list yara sources](#action-list-yara-sources) - List sources of Yara rules previously downloaded and stored in the Vault <br>
 [yara scan](#action-yara-scan) - Compile (if needed) any specified Yara rules and scan specified target for matches
 
 ## action: 'test connectivity'
 
 Validate the asset configuration for connectivity using supplied configuration
 
-Type: **test** \
+Type: **test** <br>
 Read only: **True**
 
 #### Action Parameters
@@ -35,7 +35,7 @@ No Output
 
 Delete any files stored in the Vault to clear any Yara rules persisted for this asset
 
-Type: **generic** \
+Type: **generic** <br>
 Read only: **False**
 
 Delete any downloaded files from the location of get_state_dir(). Defaults to everything in the application's state directory but can optionally accept a path parameter that is provided to pathlib.Path().rglob() to limit what is removed.
@@ -62,7 +62,7 @@ action_result.summary | string | | |
 
 Download and persist any rule sources defined in assets associated with this app
 
-Type: **generic** \
+Type: **generic** <br>
 Read only: **False**
 
 This will reach out to any configured asset to download a set of rules that can saved and used at a later time. Running will overwrite any previously saved sources matching the file path. Asset configuration should include the URL(s) of the remote location(s) to fetch and any needed credentials.
@@ -86,7 +86,7 @@ action_result.summary | string | | |
 
 List sources of Yara rules previously downloaded and stored in the Vault
 
-Type: **generic** \
+Type: **generic** <br>
 Read only: **True**
 
 List the downloaded Yara rules that are stored in the location of get_state_dir(). This will optionally accept a path parameter that, if present, will be provided to pathlib.Path().rglob() for searching for a subset of downloaded files relative to the application's state directory. This would allow for consuming a subset of the asset's downloaded sources for various use cases.
@@ -115,7 +115,7 @@ action_result.summary | string | | |
 
 Compile (if needed) any specified Yara rules and scan specified target for matches
 
-Type: **investigate** \
+Type: **investigate** <br>
 Read only: **True**
 
 #### Action Parameters
@@ -156,7 +156,7 @@ ______________________________________________________________________
 
 Auto-generated Splunk SOAR Connector documentation.
 
-Copyright 2025 Splunk Inc.
+Copyright 2026 Splunk Inc.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
