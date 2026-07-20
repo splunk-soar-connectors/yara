@@ -1,6 +1,6 @@
 # File: yara_connector.py
 #
-# Copyright (c) 2023-2025 Splunk Inc.
+# Copyright (c) 2023-2026 Splunk Inc.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -106,7 +106,30 @@ class YaraConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         import shutil
 
-        for file in Path(PurePath(self.state_dir, param.get("path", ""))).iterdir():
+        path = PurePath(param.get("path", ""))
+        if path.is_absolute() or ".." in path.parts:
+            return self._return_with_message(
+                "The path must be relative to the connector state directory.",
+                action_result,
+                APP_ERROR,
+            )
+
+        state_dir = Path(self.state_dir).resolve()
+        source_dir = (state_dir / path).resolve()
+        try:
+            source_dir.relative_to(state_dir)
+        except ValueError:
+            return self._return_with_message(
+                "The path must be inside the connector state directory.",
+                action_result,
+                APP_ERROR,
+            )
+
+        for file in source_dir.iterdir():
+            try:
+                file.resolve().relative_to(state_dir)
+            except ValueError:
+                continue
             if not file.name.endswith("state.json"):
                 try:
                     self.save_progress(f"Clearing structure at {file}")
@@ -133,7 +156,20 @@ class YaraConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         extension: str = param.get("path", "*")
-        for file in Path(self.state_dir).glob(extension):
+        pattern = PurePath(extension)
+        if pattern.is_absolute() or ".." in pattern.parts:
+            return self._return_with_message(
+                "The path must be a relative pattern inside the connector state directory.",
+                action_result,
+                APP_ERROR,
+            )
+
+        state_dir = Path(self.state_dir).resolve()
+        for file in state_dir.glob(extension):
+            try:
+                file.resolve().relative_to(state_dir)
+            except ValueError:
+                continue
             if not file.name.endswith("state.json"):
                 file_info = {}
                 if param.get("stat_info", False):
