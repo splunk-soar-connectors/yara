@@ -73,7 +73,9 @@ class YaraConnector(BaseConnector):
 
         if response.headers.get("Content-Type", "").find("text/plain") > -1:
             self.save_progress(f"Writing fetched file to {self.state_dir}")
-            with open(PurePath(self.state_dir, location.split("/")[-1].split("?")[0]), "wb") as filename:
+            with open(
+                PurePath(self.state_dir, location.split("/")[-1].split("?")[0]), "wb"
+            ) as filename:
                 filename.write(response.content)
 
     def _handle_update_yara_sources(self) -> RetVal:
@@ -140,7 +142,9 @@ class YaraConnector(BaseConnector):
                     file.unlink(missing_ok=True)
                     action_result.add_data({"name": file.name, "directory": False})
                 except Exception as error:
-                    return self._return_with_message(f"Failed removing files -- {error}", action_result, APP_ERROR)
+                    return self._return_with_message(
+                        f"Failed removing files -- {error}", action_result, APP_ERROR
+                    )
         return self._return_with_message("Cleaned up!", action_result)
 
     def _handle_list_yara_sources(self, param) -> RetVal:
@@ -177,7 +181,11 @@ class YaraConnector(BaseConnector):
                 action_result.add_data(
                     {
                         **{"name": str(Path(file))},
-                        **{key: getattr(file_info, key) for key in dir(file_info) if key.startswith("st_")},
+                        **{
+                            key: getattr(file_info, key)
+                            for key in dir(file_info)
+                            if key.startswith("st_")
+                        },
                     }
                 )
 
@@ -212,7 +220,10 @@ class YaraConnector(BaseConnector):
             self.save_progress("No cached compiled rule set found, compiling now...")
             try:
                 rules = yara.compile(
-                    filepaths={file.name: str(file) for file in Path(self.state_dir).glob(param.get("yara_path", "**/*.yar"))},
+                    filepaths={
+                        file.name: str(file)
+                        for file in Path(self.state_dir).glob(param.get("yara_path", "**/*.yar"))
+                    },
                     includes=param.get("use_includes", False),
                 )
                 rules.save(f"{self.state_dir}/{cached_ruleset}")
@@ -256,7 +267,9 @@ class YaraConnector(BaseConnector):
                                 }
                             )
                 except yara.TimeoutError:
-                    message = f"Timeout when scanning {file}.  Specify a larger timeout and try again."
+                    message = (
+                        f"Timeout when scanning {file}.  Specify a larger timeout and try again."
+                    )
                     return self._return_with_message(message, action_result, APP_ERROR)
 
         return self._return_with_message(f"Finished scanning {scan_location}", action_result)
@@ -305,7 +318,9 @@ def main():
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None

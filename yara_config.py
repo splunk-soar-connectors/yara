@@ -17,7 +17,11 @@ import inspect
 from dataclasses import dataclass
 from typing import Optional
 
-from yara_consts import YARA_DEFAULT_MAX_MATCH_DATA, YARA_DEFAULT_MAX_STRINGS_PER_RULE, YARA_DEFAULT_STACK_SIZE
+from yara_consts import (
+    YARA_DEFAULT_MAX_MATCH_DATA,
+    YARA_DEFAULT_MAX_STRINGS_PER_RULE,
+    YARA_DEFAULT_STACK_SIZE,
+)
 
 
 @dataclass
@@ -41,4 +45,6 @@ class YaraConfig:
         so we can initialize Yara with user-provided settings, if provided, or default to YARA_*
         """
 
-        return cls(**{k: int(v) for k, v in params.items() if k in inspect.signature(cls).parameters})
+        return cls(
+            **{k: int(v) for k, v in params.items() if k in inspect.signature(cls).parameters}
+        )
