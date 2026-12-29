@@ -74,7 +74,10 @@ class YaraConnector(BaseConnector):
         if response.headers.get("Content-Type", "").find("text/plain") > -1:
             self.save_progress(f"Writing fetched file to {self.state_dir}")
             with open(
-                PurePath(self.state_dir, location.split("/")[-1].split("?")[0]), "wb"
+                PurePath(
+                    self.state_dir, location.rsplit("/", maxsplit=1)[-1].split("?", maxsplit=1)[0]
+                ),
+                "wb",
             ) as filename:
                 filename.write(response.content)
 
