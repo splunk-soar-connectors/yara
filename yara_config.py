@@ -1,4 +1,4 @@
-# File: yara_config.py
+# This source file is yara_config.py.
 #
 # Copyright (c) 2023-2026 Splunk Inc.
 #
