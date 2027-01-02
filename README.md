@@ -14,7 +14,7 @@ The pattern matching swiss knife for malware researchers (and everyone else)
 [clear yara sources](#action-clear-yara-sources) - Delete any files stored in the Vault to clear any Yara rules persisted for this asset <br>
 [update yara sources](#action-update-yara-sources) - Download and persist any rule sources defined in assets associated with this app <br>
 [list yara sources](#action-list-yara-sources) - List sources of Yara rules previously downloaded and stored in the Vault <br>
-[yara scan](#action-yara-scan) - Compile (if needed) any specified Yara rules and scan specified target for matches
+[yara scan](#action-yara-scan) - Compile the selected Yara rule sources in memory and scan the specified target for matches
 
 ## action: 'test connectivity'
 
@@ -89,13 +89,13 @@ List sources of Yara rules previously downloaded and stored in the Vault
 Type: **generic** <br>
 Read only: **True**
 
-List the downloaded Yara rules that are stored in the location of get_state_dir(). This will optionally accept a path parameter that, if present, will be provided to pathlib.Path().rglob() for searching for a subset of downloaded files relative to the application's state directory. This would allow for consuming a subset of the asset's downloaded sources for various use cases.
+List downloaded Yara rule sources in the asset state directory. An optional relative pathlib.Path.glob() pattern selects a subset of entries.
 
 #### Action Parameters
 
 PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 --------- | -------- | ----------- | ---- | --------
-**path** | optional | A relative path to provide for listing specific files in the app's state_dir. Defaults to "\*\*", or directories in state_dir. Some examples could be "\*\*/\*.yar" or "malware-rules/\*\*" | string | `file path` |
+**path** | optional | Relative file glob for listing entries in the asset state directory. Defaults to \*, which matches top-level entries. Examples include \*\*/\*.yar and malware-rules/\*\*. | string | `file path` |
 **stat_info** | optional | A boolean to optionally return the information from os.stat_result for each file object found. Defaults to False | boolean | |
 
 #### Action Output
@@ -113,7 +113,7 @@ action_result.summary | string | | |
 
 ## action: 'yara scan'
 
-Compile (if needed) any specified Yara rules and scan specified target for matches
+Compile the selected Yara rule sources in memory and scan the specified target for matches
 
 Type: **investigate** <br>
 Read only: **True**
@@ -122,7 +122,7 @@ Read only: **True**
 
 PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 --------- | -------- | ----------- | ---- | --------
-**yara_path** | optional | String to use for recursive file glob, relative to state directory, for locating Yara rules to use in scan. Defaults to all files in the state directory | string | `file path` |
+**yara_path** | optional | Relative file glob for rule sources in the asset state directory. Defaults to \*\*/\*.yar. | string | `file path` |
 **use_includes** | optional | Whether or not rules found can use the include directive to load other files. Defaults to False | boolean | |
 **scan_dir** | optional | Directory to scan for matches. If not specified, vault_id is required | string | |
 **vault_id** | optional | Vault ID of a file to look up for scanning. If not specified scan_dir is required | string | |
@@ -156,7 +156,7 @@ ______________________________________________________________________
 
 Auto-generated Splunk SOAR Connector documentation.
 
-Copyright 2026 Splunk Inc.
+Copyright 2027 Splunk Inc.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.

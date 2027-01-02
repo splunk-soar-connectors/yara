@@ -60,11 +60,9 @@ documentation can show some examples.</a>
 <p>
   <br>
   <br>
-  This will load any Yara rules found at "yara path", defaulting to "**/*.yar" if not provided. Those loaded
-  rules are compiled and saved
-  for use later, cached at a new file in the state directory. If that cache cannot be found or read, the rules are
-  compiled and loaded
-  again. The scan will look for "scan dir" first, falling back to reading the file found at the provided "vault id".
+  Each scan selects rule sources from the asset's state directory using "yara path", which defaults to "**/*.yar".
+  It compiles the selected sources once in memory and uses the resulting rules for all targets.
+  The scan will look for "scan dir" first, falling back to reading the file found at the provided "vault id".
   <b>One of "vault id" or "scan dir"
   must be provided!</b>
   <br>

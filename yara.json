@@ -7,7 +7,7 @@
     "logo": "logo_yara.svg",
     "logo_dark": "logo_yara_dark.svg",
     "product_name": "Yara",
-    "python_version": "3",
+    "python_version": "3.9, 3.13",
     "product_version_regex": ".*",
     "publisher": "Splunk Community",
     "license": "Copyright (c) 2023-2026 Splunk Inc.",
@@ -148,12 +148,12 @@
             "action": "list yara sources",
             "identifier": "list_yara_sources",
             "description": "List sources of Yara rules previously downloaded and stored in the Vault",
-            "verbose": "List the downloaded Yara rules that are stored in the location of get_state_dir().  This will optionally accept a path parameter that, if present, will be provided to pathlib.Path().rglob() for searching for a subset of downloaded files relative to the application's state directory.  This would allow for consuming a subset of the asset's downloaded sources for various use cases.",
+            "verbose": "List downloaded Yara rule sources in the asset state directory. An optional relative pathlib.Path.glob() pattern selects a subset of entries.",
             "type": "generic",
             "read_only": true,
             "parameters": {
                 "path": {
-                    "description": "A relative path to provide for listing specific files in the app's state_dir.  Defaults to \"**\", or directories in state_dir.  Some examples could be \"**/*.yar\" or \"malware-rules/**\"",
+                    "description": "Relative file glob for listing entries in the asset state directory. Defaults to *, which matches top-level entries. Examples include **/*.yar and malware-rules/**.",
                     "data_type": "string",
                     "primary": true,
                     "contains": [
@@ -224,12 +224,12 @@
         {
             "action": "yara scan",
             "identifier": "yara_scan",
-            "description": "Compile (if needed) any specified Yara rules and scan specified target for matches",
+            "description": "Compile the selected Yara rule sources in memory and scan the specified target for matches",
             "type": "investigate",
             "read_only": true,
             "parameters": {
                 "yara_path": {
-                    "description": "String to use for recursive file glob, relative to state directory, for locating Yara rules to use in scan.  Defaults to all files in the state directory",
+                    "description": "Relative file glob for rule sources in the asset state directory. Defaults to **/*.yar.",
                     "data_type": "string",
                     "contains": [
                         "file path"

@@ -13,12 +13,13 @@
 # either express or implied. See the License for the specific language governing permissions
 # and limitations under the License.
 
-import hashlib
 import io
+import re
+import stat
 import sys
 import zipfile
 from pathlib import Path, PurePath
-from typing import Any
+from typing import Any, Optional
 
 import requests
 from phantom import vault
@@ -28,6 +29,30 @@ from phantom.base_connector import BaseConnector
 
 import yara
 import yara_config
+
+
+def _contained_source(path: Path, state_dir: Path) -> Optional[Path]:
+    try:
+        resolved = path.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    return resolved if resolved.is_relative_to(state_dir) else None
+
+
+def _is_legacy_compiled_rules(path: Path, state_dir: Path) -> bool:
+    if not re.fullmatch(r"[0-9a-f]{128}", path.stem):
+        return False
+    try:
+        if path.parent != state_dir and not path.parent.samefile(state_dir):
+            return False
+        if not stat.S_ISREG(path.stat().st_mode):
+            return False
+        with path.open("rb") as source:
+            header = source.read(4)
+        # An interrupted write by the shipped connector can leave an incomplete header.
+        return header == b"YARA" or (not path.suffix and header in (b"Y", b"YA", b"YAR"))
+    except OSError:
+        return False
 
 
 class RetVal(tuple):
@@ -119,11 +144,9 @@ class YaraConnector(BaseConnector):
                 APP_ERROR,
             )
 
-        state_dir = Path(self.state_dir).resolve()
-        source_dir = (state_dir / path).resolve()
-        try:
-            source_dir.relative_to(state_dir)
-        except ValueError:
+        state_dir = Path(self.state_dir).resolve(strict=True)
+        source_dir = _contained_source(state_dir / path, state_dir)
+        if source_dir is None:
             return self._return_with_message(
                 "The path must be inside the connector state directory.",
                 action_result,
@@ -131,9 +154,7 @@ class YaraConnector(BaseConnector):
             )
 
         for file in source_dir.iterdir():
-            try:
-                file.resolve().relative_to(state_dir)
-            except ValueError:
+            if _contained_source(file, state_dir) is None:
                 continue
             if not file.name.endswith("state.json"):
                 try:
@@ -171,16 +192,15 @@ class YaraConnector(BaseConnector):
                 APP_ERROR,
             )
 
-        state_dir = Path(self.state_dir).resolve()
+        state_dir = Path(self.state_dir).resolve(strict=True)
         for file in state_dir.glob(extension):
-            try:
-                file.resolve().relative_to(state_dir)
-            except ValueError:
+            resolved = _contained_source(file, state_dir)
+            if resolved is None or _is_legacy_compiled_rules(file, state_dir):
                 continue
             if not file.name.endswith("state.json"):
                 file_info = {}
                 if param.get("stat_info", False):
-                    file_info = Path(file).stat()
+                    file_info = resolved.stat()
                 action_result.add_data(
                     {
                         **{"name": str(Path(file))},
@@ -202,9 +222,7 @@ class YaraConnector(BaseConnector):
 
     def _handle_yara_scan(self, param) -> RetVal:
         """
-        Look up all files in self.state_dir found in provided yara_path, defaulting
-        to all files in self.state_dir, something we may or may not want depending
-        on the source that was downloaded.
+        Compile rule sources from yara_path in self.state_dir, defaulting to **/*.yar.
 
         scan_dir is the target of our yara search. If not provided, we're expecting
         a container_id to use for looking up the contents of a vault for scanning.
@@ -215,28 +233,20 @@ class YaraConnector(BaseConnector):
 
         action_result = self.add_action_result(ActionResult(dict(param)))
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
-        cached_ruleset = hashlib.blake2b(f"{param.get('yara_path', '**')}".encode()).hexdigest()
-        try:
-            rules = yara.load(f"{self.state_dir}/{cached_ruleset}")
-        except yara.Error as error:
-            self.save_progress(error)
-            self.save_progress("No cached compiled rule set found, compiling now...")
-            try:
-                rules = yara.compile(
-                    filepaths={
-                        file.name: str(file)
-                        for file in Path(self.state_dir).glob(param.get("yara_path", "**/*.yar"))
-                    },
-                    includes=param.get("use_includes", False),
-                )
-                rules.save(f"{self.state_dir}/{cached_ruleset}")
-            except NotImplementedError as error:
-                self.save_progress("You cannot use non-relative path patterns here!")
-                return self._return_with_message(str(error), action_result, APP_ERROR)
-
-        # Sends param with user-provided inputs to dataclass and only initialize with those values defined
-        # in the class signature.  Then, unpack to keyword arguments for set_config()
+        state_dir = Path(self.state_dir)
         yara.set_config(**vars(yara_config.YaraConfig.from_params(param)))
+        try:
+            rules = yara.compile(
+                filepaths={
+                    file.name: str(file)
+                    for file in state_dir.glob(param.get("yara_path", "**/*.yar"))
+                    if not _is_legacy_compiled_rules(file, state_dir)
+                },
+                includes=param.get("use_includes", False),
+            )
+        except NotImplementedError as error:
+            self.save_progress("You cannot use non-relative path patterns here!")
+            return self._return_with_message(str(error), action_result, APP_ERROR)
 
         if param.get("scan_dir", None) and param.get("vault_id", None):
             self._return_with_message(
@@ -246,7 +256,7 @@ class YaraConnector(BaseConnector):
             )
 
         scan_location: str = param.get("scan_dir", vault.vault_info(vault_id=param.get("vault_id")))
-        self.save_progress(f"Scanning {scan_location} with loaded Yara rules")
+        self.save_progress(f"Scanning {scan_location} with compiled Yara rules")
         for file in Path(scan_location).glob("**/*"):
             if not file.is_dir():
                 try:
