@@ -1,7 +1,7 @@
 # Yara
 
 Publisher: Splunk Community <br>
-Connector Version: 1.1.1 <br>
+Connector Version: 2.0.0 <br>
 Product Vendor: Virus Total <br>
 Product Name: Yara <br>
 Minimum Product Version: 5.5.0
